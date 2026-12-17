@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROYAL CHESS | Cinematic Edition</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#07140f;--panel:#10251b;--panel2:#183527;--green:#20b66b;--red:#e34b50;--gold:#e8c477;--text:#f4f4eb;--muted:#a8b9ad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#1b4932 0,#091a12 45%,#050c09 100%);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:bold;transition:.18s}button:hover{transform:translateY(-2px);filter:brightness(1.08)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.primary{background:linear-gradient(135deg,#2ad17b,#13834b);color:#04150c}.secondary{background:#254635;color:#e9f5eb;border:1px solid #41644f}.danger{background:#8e292e;color:white}.gold{background:linear-gradient(135deg,#f1d58d,#bd8d39);color:#241707}
+input{background:#07140f;border:1px solid #365743;border-radius:10px;padding:12px;color:white;width:100%;outline:none}input:focus{border-color:var(--green)}
+.hidden{display:none!important}.screen{display:none;min-height:100vh;padding:24px}.screen.active{display:flex;align-items:center;justify-content:center}
+.panel{background:linear-gradient(145deg,rgba(22,51,36,.97),rgba(9,25,17,.98));border:1px solid #31533e;border-radius:22px;padding:24px;box-shadow:0 18px 55px #0008}
+.logo{font-size:clamp(28px,5vw,48px);font-weight:900;color:var(--gold);text-shadow:0 4px 20px #0008;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 22px}
+.auth{width:min(960px,100%);display:grid;grid-template-columns:1fr 1fr;gap:22px}.auth-side{display:flex;flex-direction:column;justify-content:center;text-align:center;padding:25px}.auth-side .chess-icon{font-size:100px;color:var(--gold)}
+.form{display:flex;flex-direction:column;gap:12px}.form h2{margin:0 0 4px}.avatar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:5px 0 12px}.avatar{border:2px solid transparent;border-radius:14px;background:#203d2c;padding:5px;aspect-ratio:1;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;border-radius:10px}.avatar.selected{border-color:var(--gold);box-shadow:0 0 0 2px #e8c47755}
+.accounts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.account-chip{display:flex;align-items:center;gap:8px;background:#1a3526;border:1px solid #355b42;border-radius:999px;padding:6px 10px;cursor:pointer}.account-chip img{width:28px;height:28px;border-radius:50%}
+.topbar{width:min(1150px,100%);display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.profile{display:flex;align-items:center;gap:10px;background:#10271b;border:1px solid #31533e;padding:8px 12px;border-radius:14px}.profile img{width:42px;height:42px;border-radius:50%}.profile small{display:block;color:var(--muted)}
+.lobby-wrap{width:min(1150px,100%)}.lobby-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}.mode-card{padding:20px;border-radius:18px;background:#142e20;border:1px solid #34553e;margin:12px 0}.mode-card h3{margin:0 0 8px;color:var(--gold)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#0a1b12;border-radius:12px;padding:14px;text-align:center}.stat b{font-size:24px;color:var(--gold);display:block}
+#gameScreen{align-items:flex-start}.game-wrap{width:min(1250px,100%);margin:auto}.game-layout{display:grid;grid-template-columns:minmax(280px,650px) minmax(250px,1fr);gap:20px;align-items:start}
+.board-shell{width:100%;min-width:0;background:linear-gradient(145deg,#b98249 0%,#68401f 24%,#382112 72%,#9b6937 100%);padding:clamp(8px,1.5vw,14px);border-radius:12px;box-shadow:0 20px 48px #000b,inset 0 1px 0 #f5d6a477;border:3px solid #bd9059;position:relative}
+.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;aspect-ratio:1/1;min-width:0;min-height:0;overflow:hidden;border-radius:4px;isolation:isolate;border:2px solid #27170d;box-shadow:inset 0 0 20px #000a}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;width:100%;height:100%;aspect-ratio:1/1;overflow:hidden;cursor:pointer;user-select:none;font-family:"Arial Unicode MS",serif;font-size:clamp(22px,5vw,56px);line-height:1;box-sizing:border-box}
+.light{background:linear-gradient(145deg,#f1e4c6,#d9c39a);color:#17251b}.dark{background:linear-gradient(145deg,#648b67,#355d43);color:#fff}
+.sq.selected{box-shadow:inset 0 0 0 4px #f4d15c, inset 0 0 18px #f4d15c55}.sq.legal:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#0a241b80;box-shadow:0 1px 5px #0005}.sq.capture:after{content:"";position:absolute;inset:4px;border:5px solid #ed5757;border-radius:50%}.sq.last{background-image:linear-gradient(#f4d65b55,#f4d65b55)}.piece{z-index:1;filter:drop-shadow(0 3px 2px #0008);display:block;line-height:1;transform:translateZ(0)}
+.side-panel{display:flex;flex-direction:column;gap:13px}.side-panel .panel{padding:17px}.status{font-weight:bold;color:var(--gold);font-size:18px}.moves{max-height:210px;overflow:auto;direction:ltr;text-align:left;background:#08170f;border-radius:10px;padding:10px;font-family:monospace;color:#d7e6d9;line-height:1.8}.move-row{display:grid;grid-template-columns:35px 1fr 1fr;gap:6px}.move-row span:first-child{color:#7f9b88}.hint{background:#163b28;border-right:4px solid var(--gold);padding:10px;border-radius:8px;color:#f1e5bf}
+.modal-back{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal-back.show{display:flex}.modal{width:min(520px,100%);max-height:90vh;overflow:auto}.settings-line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #34513d}
+.switch{width:54px;height:30px;border-radius:30px;background:#526458;position:relative;cursor:pointer;flex:none}.switch:after{content:"";position:absolute;width:22px;height:22px;background:white;border-radius:50%;top:4px;right:4px;transition:.2s}.switch.on{background:#20b66b}.switch.on:after{right:28px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#e8c477;color:#201707;padding:11px 18px;border-radius:12px;font-weight:bold;display:none;z-index:10}
+.room-code-box{background:#07140f;border:2px dashed #e8c47788;border-radius:12px;padding:15px;text-align:center;margin:12px 0}.room-code-text{font-size:26px;font-weight:900;color:#e8c477;letter-spacing:3px;word-break:break-all}.share-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.share-btn{padding:12px;border-radius:10px;font-weight:800;border:0}.admin-modal{width:min(900px,100%)}.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.admin-tab{padding:8px 14px;border-radius:999px;background:#1a3526;border:1px solid #355b42;cursor:pointer}.admin-tab.active{background:#e8c477;color:#201707}.admin-section{display:none}.admin-section.active{display:block}.user-row{display:flex;justify-content:space-between;align-items:center;padding:8px;background:#0e2418;border:1px solid #2e4d3a;border-radius:10px;margin:5px 0}
+@media(max-width:850px){.auth,.lobby-grid,.game-layout{grid-template-columns:1fr}.auth-side{display:none}.screen{padding:14px}.topbar{align-items:flex-start}.board-shell{padding:7px}.side-panel{display:grid;grid-template-columns:1fr 1fr}.side-panel .panel:first-child{grid-column:1/-1}}
+@media(max-width:480px){.side-panel{display:flex}.avatar-grid{grid-template-columns:repeat(4,1fr)}.board-shell{padding:5px}.sq{font-size:clamp(22px,9vw,44px)}}
+.panel{backdrop-filter:blur(10px);box-shadow:0 20px 60px #0006,inset 0 1px 0 #ffffff0c}button{box-shadow:0 5px 14px #0003}
+@media(max-width:760px){.game-layout{grid-template-columns:minmax(0,1fr);}.game-wrap{width:min(680px,100%)}.board-shell{max-width:min(92vw,620px);margin-inline:auto}.side-panel{width:100%}}
+@media(min-width:761px){.board-shell{max-width:650px}}
+.avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-width:420px}.avatar{cursor:pointer;transition:transform .18s ease,border-color .18s ease}.avatar:hover{transform:translateY(-3px) scale(1.03)}.mode-card input[type=checkbox]{accent-color:#d9b66d;cursor:pointer}.mode-card #balance{letter-spacing:1px;text-shadow:0 0 18px #d9b66d44}
+.currency-strip{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.currency-pill{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:999px;background:linear-gradient(135deg,#493819,#201a0d);border:1px solid #d8b66d88;color:#f5d98d;font-weight:800;white-space:nowrap;box-shadow:0 5px 18px #0005}.gem-pill{background:linear-gradient(135deg,#123d50,#10212d);border-color:#72c9ee99;color:#a9e8ff}.reward-card{border-color:#a98a45;background:linear-gradient(145deg,#26351f,#17251b)}.reward-card .gold{background:linear-gradient(135deg,#f2d58a,#b78a3f);color:#211807;font-weight:900}.currency-detail{border-color:#4c9ab4;background:linear-gradient(145deg,#142e3a,#142e20)}
+.skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}.skin-card{background:linear-gradient(145deg,#1c3527,#0b1710);border:1px solid #50634a;padding:12px;border-radius:8px;min-width:0}.skin-preview{height:74px;border-radius:5px;margin-bottom:9px;display:grid;place-items:center;font-size:35px;letter-spacing:4px;border:2px solid #b68b4d}.shop-modal{width:min(760px,100%)}
+.board.theme-emerald .light{background:linear-gradient(145deg,#d6e5ce,#b1c7a5)}.board.theme-emerald .dark{background:linear-gradient(145deg,#397a55,#17452f)}
+.board.theme-ice .light{background:linear-gradient(145deg,#f1f8ff,#c4d7e9)}.board.theme-ice .dark{background:linear-gradient(145deg,#668eae,#31516e)}
+.board.theme-ruby .light{background:linear-gradient(145deg,#f4d8cf,#d7a99e)}.board.theme-ruby .dark{background:linear-gradient(145deg,#9b4548,#54232b)}
+.board.theme-amethyst .light{background:linear-gradient(145deg,#eee0fa,#c8b0df)}.board.theme-amethyst .dark{background:linear-gradient(145deg,#76518e,#3d2857)}
+.board.theme-obsidian .light{background:linear-gradient(145deg,#b9c0bf,#747e7c)}.board.theme-obsidian .dark{background:linear-gradient(145deg,#3d4848,#141c1c)}
+.board.theme-sand .light{background:linear-gradient(145deg,#f4e1b8,#d6b67b)}.board.theme-sand .dark{background:linear-gradient(145deg,#9b7141,#60401f)}
+.board.theme-midnight .light{background:linear-gradient(145deg,#c7d5e8,#9aafc9)}.board.theme-midnight .dark{background:linear-gradient(145deg,#36577e,#172d4a)}
+.board.theme-copper .light{background:linear-gradient(145deg,#f0d1ad,#d1a078)}.board.theme-copper .dark{background:linear-gradient(145deg,#965b35,#59331f)}
+.board.theme-neon .light{background:linear-gradient(145deg,#d7fff3,#a1d9cc)}.board.theme-neon .dark{background:linear-gradient(145deg,#287d79,#123e48)}
+.board.theme-ocean .light{background:linear-gradient(145deg,#d8f2ef,#a6d3cf)}.board.theme-ocean .dark{background:linear-gradient(145deg,#287a83,#12434e)}
+.board.theme-sunset .light{background:linear-gradient(145deg,#ffe2c5,#e8b28e)}.board.theme-sunset .dark{background:linear-gradient(145deg,#b85b43,#6d2d39)}
+.board.pieces-gold .piece{color:#f6d98d!important;text-shadow:0 0 5px #8c6328,0 2px 3px #000!important}
+.board.pieces-crystal .piece{color:#a9eaff!important;text-shadow:0 0 7px #3b9dc9,0 2px 3px #000!important}
+.board.pieces-ruby .piece{color:#ffaaa6!important;text-shadow:0 0 7px #a52e3b,0 2px 3px #000!important}
+.board.pieces-royal .piece{color:#e5c8ff!important;text-shadow:0 0 7px #8e5db5,0 2px 3px #000!important}
+.board.pieces-silver .piece{color:#edf3f5!important;text-shadow:0 0 7px #8a9ba6,0 2px 3px #000!important}
+.board.pieces-jade .piece{color:#9fffc1!important;text-shadow:0 0 7px #23b86d,0 2px 3px #000!important}
+.board.pieces-obsidian .piece{color:#c6cbd0!important;text-shadow:0 0 5px #65727b,0 2px 3px #000!important}
+@media(max-width:520px){.skin-grid{grid-template-columns:1fr}.shop-modal{max-height:94vh}}
+.video-modal{width:min(760px,100%)}
+.video-stage{height:300px;position:relative;overflow:hidden;border-radius:18px;border:1px solid #b68b4d;background:radial-gradient(circle at 50% 45%,#315d42,#08150e 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:14px}
+.video-aura{position:absolute;width:240px;height:240px;border-radius:50%;background:#d8b45b22;filter:blur(12px);animation:auraPulse 3s ease-in-out infinite}
+.video-chess{position:relative;font-size:76px;letter-spacing:12px;color:#f5d88f;text-shadow:0 0 25px #e8c477;animation:chessFloat 3s ease-in-out infinite}
+.video-chess span{color:#f4f0df}.video-headline{position:relative;font-size:clamp(22px,4vw,34px);font-weight:900;color:#ffe3a0;text-shadow:0 3px 14px #000;margin-top:12px;animation:titleGlow 2s ease-in-out infinite}
+.video-subtitle{position:relative;color:#e8f1e9;margin-top:6px}
+.video-progress{position:absolute;bottom:0;left:0;width:100%;height:6px;background:#ffffff22}.video-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#2ad17b,#f3d18a);transition:width .15s linear}
+.video-stage.playing{animation:stageShift 8s linear}
+@keyframes auraPulse{50%{transform:scale(1.25);opacity:.45}}@keyframes chessFloat{50%{transform:translateY(-13px) rotate(-3deg)}}@keyframes titleGlow{50%{text-shadow:0 0 24px #e8c477}}@keyframes stageShift{50%{filter:hue-rotate(35deg)}}
+@media(max-width:560px){.video-stage{height:235px}}
+</style>
+<style id="cinematic-upgrade">
+:root{--bg:#050807;--panel:#101916;--panel2:#1b2822;--green:#5d9a72;--red:#a83a35;--gold:#d8b66d;--text:#f3eee1;--muted:#a7aaa0}
+body{background:#050807;background-image:radial-gradient(ellipse at 50% 42%,rgba(101,76,39,.23),transparent 48%),radial-gradient(ellipse at 12% 12%,rgba(27,84,57,.24),transparent 34%),linear-gradient(115deg,#030605 0%,#0b1712 48%,#030605 100%);color:var(--text);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.16;background-image:repeating-linear-gradient(0deg,transparent 0 3px,#fff 4px,transparent 5px);mix-blend-mode:overlay}
+.screen.active{animation:cinemaFade .7s ease both}
+@keyframes cinemaFade{from{opacity:0;filter:blur(8px);transform:scale(1.015)}to{opacity:1;filter:blur(0);transform:scale(1)}}
+.panel{background:linear-gradient(145deg,rgba(20,29,25,.96),rgba(5,12,9,.98));border:1px solid rgba(216,182,109,.28);border-radius:8px;box-shadow:0 25px 70px #000b,inset 0 1px #ffffff0c;position:relative}
+.panel:after{content:"";position:absolute;inset:5px;border:1px solid #d8b66d12;pointer-events:none}
+.logo{color:#e4c783;letter-spacing:4px;text-transform:uppercase;text-shadow:0 0 18px #d5aa5740,0 5px 20px #000}
+.sub{color:#a9b4aa;letter-spacing:.3px}
+button{border-radius:4px;letter-spacing:.5px;text-transform:none}
+.primary{background:linear-gradient(120deg,#c7a45c,#e6ce91 48%,#a77b37);color:#17130b;box-shadow:0 5px 20px #c79b4430}
+.secondary{background:linear-gradient(135deg,#233b30,#101c16);border:1px solid #66806a;color:#e8e4d8}
+.danger{background:linear-gradient(135deg,#8b332e,#421a19);border:1px solid #b65c4e}
+.gold{background:linear-gradient(120deg,#d6b56d,#f1d99b);color:#211909}
+input,select{border-radius:4px!important;background:#080f0c!important;border-color:#5c6b58!important}
+.mode-card{background:linear-gradient(135deg,#17271e,#0a120e);border:1px solid #9a875633;border-radius:5px;box-shadow:inset 0 1px #ffffff09}
+.stat{background:linear-gradient(145deg,#17231d,#080e0b);border:1px solid #d8b66d22;border-radius:4px}
+.profile{background:linear-gradient(135deg,#1b2a21,#09110c);border:1px solid #d8b66d40;border-radius:5px}
+.board-shell{padding:15px;border-radius:5px;background:linear-gradient(135deg,#d6b16a,#4b2c15 18%,#20140c 50%,#9c7540 100%);border:2px solid #c49a54;box-shadow:0 0 0 1px #24170d,0 0 0 5px #1a110a,0 28px 65px #000d,0 0 45px #d2a45120;position:relative}
+.board-shell:before{content:"";position:absolute;inset:4px;border:1px solid #f4d99a55;pointer-events:none;z-index:2}
+.board{border:2px solid #21170e;border-radius:2px;box-shadow:inset 0 0 35px #0008,0 0 22px #0009;transform:perspective(1100px) rotateX(1deg)}
+.sq{transition:filter .15s,background-color .15s;overflow:hidden}.sq:hover{filter:brightness(1.16)}
+.game-wrap{max-width:1360px}.game-layout{gap:26px}.side-panel .panel{backdrop-filter:blur(8px)}.moves{background:#050b08;border:1px solid #c9a75a22}.status{color:#e5c77e;text-shadow:0 0 12px #e5c77e33}.hint{background:#302719;border-right:4px solid #d9b86e;color:#f0dfb5;border-radius:3px}
+.auth-side{background:radial-gradient(circle at 50% 40%,#34563d55,transparent 48%),linear-gradient(145deg,#14241b,#060b08)}.auth-side .chess-icon{color:#d8b66d;text-shadow:0 0 35px #d8b66d55}.avatar{border-radius:4px;background:#17261d}.avatar.selected{border-color:#e6c579;box-shadow:0 0 18px #d7b36a66}.modal{border-radius:6px}.settings-line{border-color:#d8b66d22}.toast{border-radius:4px;background:#dfbf79;color:#1a1409;box-shadow:0 10px 35px #0009}.topbar{border-bottom:1px solid #d8b66d22;padding-bottom:13px}
+@media(max-width:850px){.board-shell{padding:8px}.game-layout{gap:15px}.topbar{border-bottom:0}}
+</style>
+</head>
+<body>
+<section id="authScreen" class="screen active">
+ <div class="auth">
+  <div class="panel auth-side"><div class="chess-icon">♜ ♞ ♛</div><h1 class="logo">ROYAL CHESS</h1><p class="sub">العب بذكاء… وسيطر على الرقعة</p><p>ذكاء اصطناعي • لعب أونلاين • حسابك وإحصائياتك</p></div>
+  <div class="panel">
+   <h1 class="logo">حساب اللاعب</h1><p class="sub">أنشئ حسابك أو ادخل بحساب موجود على نفس الجهاز</p>
+   <div class="form">
+    <h2>إنشاء حساب جديد</h2>
+    <input id="newName" maxlength="18" placeholder="اكتب اسم اللاعب">
+    <input id="newPass" type="password" placeholder="كلمة مرور (للتجربة المحلية)">
+    <label>اختار صورة شخصية مولّدة بأسلوب كرتوني:</label>
+    <div id="avatarGrid" class="avatar-grid"></div>
+    <button class="primary" onclick="createAccount()">إنشاء الحساب والدخول</button>
+    <div style="height:1px;background:#35543e;margin:8px 0"></div>
+    <h2>تسجيل الدخول</h2>
+    <input id="loginName" placeholder="اسم الحساب">
+    <input id="loginPass" type="password" placeholder="كلمة المرور">
+    <button class="secondary" onclick="login()">دخول</button>
+    <div id="accountList" class="accounts"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="lobbyScreen" class="screen">
+ <div class="lobby-wrap">
+  <div class="topbar">
+   <div><h1 class="logo">ROYAL CHESS</h1><p class="sub">اختار طريقة اللعب واستعد للتحدي</p></div>
+   <div class="row" style="flex:0 1 auto">
+    <div class="profile"><img id="profileAvatar" alt="avatar"><div><b id="profileName"></b><small>اللاعب</small></div></div>
+    <div class="currency-strip">
+     <span class="currency-pill">🪙 <b id="topBalance">10,000</b></span>
+     <span class="currency-pill gem-pill">💎 <b id="topGems">10,000</b></span>
+    </div>
+    <button class="secondary" onclick="openSettings()">⚙ الإعدادات</button>
+    <button class="danger" onclick="logout()">خروج</button>
+   </div>
+  </div>
+  <div class="lobby-grid">
+   <div class="panel">
+    <h2>ابدأ مباراة جديدة</h2>
+    <div class="mode-card"><h3>🤖 ضد الذكاء الاصطناعي</h3><p class="sub">العب ضد الكمبيوتر واختر مستوى التحدي.</p>
+     <div class="row"><select id="difficulty" style="background:#07140f;color:white;border:1px solid #365743;border-radius:10px;padding:12px"><option value="1">سهل</option><option value="2" selected>متوسط</option><option value="3">صعب</option></select>
+     <select id="playerColor" style="background:#07140f;color:white;border:1px solid #365743;border-radius:10px;padding:12px"><option value="w">ألعب بالأبيض</option><option value="b">ألعب بالأسود</option></select>
+     <button class="primary" onclick="startAIGame()">ابدأ اللعب</button></div>
+    </div>
+    <div class="mode-card"><h3>🌐 لعب أونلاين مع صديق</h3><p class="sub">أنشئ غرفة وابعث الكود لصديقك، أو ادخل كود الغرفة.</p>
+     <div class="row"><button class="gold" onclick="createRoom()">إنشاء غرفة</button><input id="joinCode" placeholder="كود الغرفة"></div>
+     <button class="secondary" style="width:100%;margin-top:10px" onclick="joinRoom()">انضمام للغرفة</button>
+     <p id="roomMessage" class="sub" style="margin:10px 0 0"></p>
+    </div>
+   </div>
+   <div class="panel">
+    <h2>إحصائيات حسابك</h2><div class="stats">
+     <div class="stat"><b id="wins">0</b>فوز</div><div class="stat"><b id="losses">0</b>خسارة</div><div class="stat"><b id="draws">0</b>تعادل</div>
+    </div>
+    <div class="mode-card"><h3>🏆 نقاط الشطرنج</h3><div style="font-size:28px;color:var(--gold);font-weight:bold" id="points">0</div><p class="sub">نقاط الإنجاز التقليدية</p></div>
+    <div class="mode-card"><h3>🪙 رصيد اللعب الافتراضي</h3><div style="font-size:34px;color:var(--gold);font-weight:bold" id="balance">10,000</div><p class="sub">رصيد ترفيهي داخل اللعبة فقط — لا قيمة نقدية له</p><label style="display:flex;align-items:center;gap:9px;margin-top:10px"><input id="pointsMode" type="checkbox" checked onchange="togglePointsMode(this.checked)" style="width:20px;height:20px"> تفعيل نظام الرصيد للمباريات</label><small class="sub" id="pointsModeNote">الفوز +2,300 • الخسارة −3,000 • التعادل دون تغيير</small></div>
+    <div class="mode-card currency-detail">
+     <h3>💎 رصيد الجواهر الافتراضي</h3>
+     <div style="font-size:30px;color:#8edcff;font-weight:bold" id="gems">10,000</div>
+     <p class="sub">الفوز +2,300 • الخسارة −3,000 • التعادل دون تغيير</p>
+    </div>
+    <div class="mode-card reward-card">
+     <h3>🎬 الإعلان والمكافأة اليومية</h3>
+     <p class="sub">شاهد الإعلان للحصول على مكافأة افتراضية. تُفتح المكافأة كل ساعتين.</p>
+     <button class="gold" id="rewardAdBtn" style="width:100%;margin-top:9px" onclick="startAdAndClaimReward()">🎬 مشاهدة إعلان (+1,000 🪙 و+1,000 💎)</button>
+     <small class="sub" id="rewardAdNote">المكافأة مهدأة لمدة ساعتين بعد كل مشاهدة.</small>
+    </div>
+    <div class="mode-card">
+     <h3>🛍️ متجر السكنات</h3>
+     <p class="sub">اشتري أشكالًا جديدة للرقعة وقطع الشطرنج باستخدام العملات أو الجواهر الافتراضية.</p>
+     <button class="primary" style="width:100%" onclick="openShop()">فتح المتجر</button>
+    </div>
+    <button class="secondary" style="width:100%" onclick="openSettings()">إعدادات الموسيقى والصوت</button>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="gameScreen" class="screen">
+ <div class="game-wrap">
+  <div class="topbar">
+   <div><h1 class="logo" style="font-size:30px">ROYAL CHESS</h1><p class="sub" id="gameModeLabel">مباراة جديدة</p></div>
+   <div class="row game-currency-controls" style="flex:0 1 auto;align-items:center">
+    <span class="currency-pill">🪙 <b id="gameBalance">10,000</b></span>
+    <span class="currency-pill gem-pill">💎 <b id="gameGems">10,000</b></span>
+    <button class="gold" onclick="openShop()">🛍️</button><button class="secondary" onclick="openSettings()">⚙</button><button class="danger" onclick="leaveGame()">خروج من المباراة</button>
+   </div>
+  </div>
+  <div class="game-layout">
+   <div>
+    <div class="row" style="margin-bottom:10px"><div class="profile"><img id="gameAvatar" alt=""><div><b id="gamePlayerName"></b><small id="myColor">الأبيض</small></div></div><div class="profile" style="justify-content:center"><b id="opponentName">الذكاء الاصطناعي</b></div></div>
+    <div class="board-shell"><div id="board" class="board"></div></div>
+   </div>
+   <div class="side-panel">
+    <div class="panel"><div class="status" id="status">دور الأبيض</div><p id="onlineInfo" class="sub" style="margin:8px 0"></p><div id="hintBox" class="hint hidden"></div>
+     <div class="row" style="margin-top:12px"><button class="gold" onclick="getHint()">اقتراح نقلة</button><button class="secondary" onclick="undoMove()">تراجع</button></div>
+     <button class="secondary" style="width:100%;margin-top:8px" onclick="newGame()">إعادة المباراة</button>
+    </div>
+    <div class="panel"><h3 style="margin-top:0">سجل النقلات</h3><div id="moves" class="moves">لا توجد نقلات بعد</div></div>
+    <div class="panel"><h3 style="margin-top:0">النتيجة</h3><div class="stats"><div class="stat"><b id="gameWins">0</b>فوز</div><div class="stat"><b id="gameLosses">0</b>خسارة</div><div class="stat"><b id="gameDraws">0</b>تعادل</div></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<div id="videoModal" class="modal-back">
+ <div class="panel modal video-modal">
+  <div class="row"><h2 style="margin:0">🎬 عرض الإعلان</h2></div>
+  <p class="sub">جارٍ عرض الإعلان الإرشادي... انتظر حتى اكتمال الشريط للحصول على المكافأة.</p>
+  <div class="video-stage" id="videoStage"><div class="video-aura"></div><div class="video-chess">♔ <span>♛</span> ♞</div><div class="video-headline" id="videoHeadline">معركة الملوك</div><div class="video-subtitle" id="videoSubtitle">كل نقلة تصنع أسطورة</div><div class="video-progress"><i id="videoProgress"></i></div></div>
+  <div class="row" style="justify-content:space-between;margin-top:12px"><span id="videoStatus" class="sub">جاري مشاهدة الإعلان...</span><span class="gold" style="padding:8px 12px;border-radius:10px">🪙 +1,000 · 💎 +1,000</span></div>
+ </div>
+</div>
+
+<div id="shopModal" class="modal-back">
+ <div class="panel modal shop-modal">
+  <div class="row"><h2 style="margin:0">🛍️ متجر Royal Chess</h2><button class="danger" onclick="closeShop()">✕</button></div>
+  <div class="currency-strip" style="margin:12px 0">
+   <span class="currency-pill">🪙 <b id="shopBalance">0</b></span>
+   <span class="currency-pill gem-pill">💎 <b id="shopGems">0</b></span>
+  </div>
+  <h3>🎨 أشكال الرقعة والطاولة (11 سكن)</h3><div id="boardSkinGrid" class="skin-grid"></div>
+  <h3>♟️ أشكال القطع (8 سكنات)</h3><div id="pieceSkinGrid" class="skin-grid"></div>
+  <p class="sub">كل العناصر تجميلية فقط. الأسعار بعملات وجواهر افتراضية داخل اللعبة.</p>
+ </div>
+</div>
+
+<!-- شاشة نسخ الاونلاين ثابتة في النص -->
+<div id="roomShareModal" class="modal-back" style="z-index:20">
+ <div class="panel modal" style="text-align:center;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,95%)">
+  <h2 style="margin:0;color:var(--gold)">🌐 كود الغرفة</h2><p class="sub">ثابت في النص - يشتغل من أي مكان</p>
+  <div class="room-code-box"><div class="room-code-text" id="roomCodeText">------</div><button class="gold" style="width:100%;margin-top:10px" onclick="copyRoom()">📋 نسخ الكود</button></div>
+  <p class="sub">مشاركة عبر:</p>
+  <div class="share-grid"><button class="share-btn" style="background:#25D366;color:#fff" onclick="shareWhatsApp()">WhatsApp</button><button class="share-btn" style="background:#0084FF;color:#fff" onclick="shareMessenger()">Messenger</button><button class="share-btn" style="background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976);color:#fff" onclick="shareInstagram()">Instagram</button></div>
+  <button class="secondary" style="width:100%;margin-top:12px" onclick="closeRoomModal()">إغلاق واللعب</button>
+ </div>
+</div>
+
+<!-- لوحة ادمن بكل حاجته -->
+<div id="adminModal" class="modal-back" style="z-index:25">
+ <div class="panel modal admin-modal">
+  <div class="row"><h2 style="margin:0;color:var(--gold)">👑 لوحة المطور - AD112</h2><button class="danger" onclick="closeAdminModal()">✕</button></div>
+  <div class="admin-tabs"><div class="admin-tab active" onclick="switchAdminTab('control')">⚡ تحكم</div><div class="admin-tab" onclick="switchAdminTab('users')">👥 لاعبين</div><div class="admin-tab" onclick="switchAdminTab('skins')">🎨 سكنات</div></div>
+  <div id="admin-control" class="admin-section active"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="gold" onclick="adminInstantWin()">🏆 فوز فوري</button><button class="primary" onclick="adminGiveMoney()">🪙 +1M</button><button class="secondary" onclick="adminUnlockAllSkins()">🎨 فتح الكل</button><button class="secondary" onclick="adminMaxStats()">📊 رفع نقاط</button><button class="secondary" onclick="previewMusic()">▶ موسيقى</button><button class="danger" onclick="adminForceUpdate()">🔄 تحديث للكل</button></div><div style="margin-top:12px"><textarea id="adminBroadcastText" rows="2" placeholder="رسالة للكل..." style="width:100%;background:#07140f;border:1px solid #365743;border-radius:10px;padding:12px;color:#fff"></textarea><button class="primary" style="width:100%;margin-top:8px" onclick="adminSendBroadcast()">📢 بث رسالة</button></div></div>
+  <div id="admin-users" class="admin-section"><div id="adminUserList"></div><div style="display:flex;gap:8px;margin-top:10px"><input id="adminTargetUser" placeholder="اسم"><input id="adminAmount" type="number" placeholder="مبلغ"><button class="primary" onclick="adminAddBalance()">إضافة</button></div><div style="display:flex;gap:8px;margin-top:8px"><button class="danger" onclick="adminDeleteTarget()">حذف</button><button class="secondary" onclick="adminResetStats()">تصفير</button></div></div>
+  <div id="admin-skins" class="admin-section"><h3>سكنات</h3><div id="customSkinsList"></div></div>
+ </div>
+</div>
+
+<div id="settingsModal" class="modal-back">
+ <div class="panel modal">
+  <div class="row"><h2 style="margin:0">⚙ إعدادات الحساب</h2><button class="danger" onclick="closeSettings()">✕</button></div>
+  <div class="settings-line"><div><b>الموسيقى الحماسية</b><small style="display:block;color:var(--muted)">موسيقى إلكترونية أصلية مولّدة داخل اللعبة</small></div><div id="musicSwitch" class="switch" onclick="toggleSetting('music')"></div></div>
+  <div class="settings-line"><div><b>المؤثرات الصوتية</b><small style="display:block;color:var(--muted)">صوت النقلة والأكل والكش والفوز</small></div><div id="soundSwitch" class="switch" onclick="toggleSetting('sound')"></div></div>
+  <div class="settings-line" style="display:block">
+   <div style="margin-bottom:9px"><b>🎼 اختيار الموسيقى السينمائية</b><small style="display:block;color:var(--muted)">اختار الخلفية الموسيقية للمباراة</small></div>
+   <div class="row">
+    <select id="musicTrack" onchange="changeMusicTrack(this.value)" style="background:#07140f;color:white;border:1px solid #365743;border-radius:10px;padding:12px;min-width:0">
+     <option value="epic">ملحمية — Epic Battle</option>
+     <option value="mystery">غموض — Dark Mystery</option>
+     <option value="royal">ملكية — Royal Orchestra</option>
+     <option value="pulse">حماس — Fast Pulse</option>
+     <option value="calm">هدوء واسترخاء — Calm Piano</option>
+    </select>
+    <button class="secondary" onclick="previewMusic()">▶ تجربة</button>
+   </div>
+  </div>
+  <!-- كود مخفي - لا يظهر -->
+  <div class="settings-line" style="display:block;background:#1a1208;border:1px solid #d8b66d66;border-radius:12px;padding:14px;margin-top:12px">
+   <b>🔑 كود المطور</b>
+   <div class="row" style="margin-top:8px"><input id="devCodeInput" type="password" placeholder="••••••••" autocomplete="off" style="-webkit-text-security:disc"><button class="gold" onclick="checkDevCode()">تفعيل</button></div>
+   <small id="devCodeMsg" class="sub" style="display:block;margin-top:6px"></small>
+  </div>
+  <div class="settings-line"><div><b>تغيير الاسم</b><small style="display:block;color:var(--muted)">اسم العرض في اللعبة</small></div><button class="secondary" onclick="changeName()">تغيير</button></div>
+  <div class="settings-line"><div><b>تسجيل الخروج</b></div><button class="danger" onclick="closeSettings();logout()">خروج</button></div>
+  <p class="sub" style="margin:14px 0 0">الإعدادات محفوظة في هذا المتصفح لهذا الحساب.</p>
+ </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const STORE='royalChessAccountsV3';
+let accounts=JSON.parse(localStorage.getItem(STORE)||'{}'), currentUser=null, selectedAvatar=0;
+const avatarStyles=['adventurer','bottts','lorelei','notionists','fun-emoji','thumbs','pixel-art','avataaars','big-ears','micah','miniavs','open-peeps'];
+function avatarUrl(name,style){return 'https://api.dicebear.com/9.x/'+style+'/svg?seed='+encodeURIComponent(name||'Royal')+'&backgroundColor=183527,245b3a,e8c477'}
+function saveAccounts(){localStorage.setItem(STORE,JSON.stringify(accounts))}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')}
+function renderAvatars(){ $('avatarGrid').innerHTML=avatarStyles.map((s,i)=>`<button type="button" class="avatar ${i===selectedAvatar?'selected':''}" onclick="selectAvatar(${i})"><img src="${avatarUrl('RoyalPlayer'+i,s)}" alt="صورة ${i+1}"></button>`).join('')}
+function selectAvatar(i){selectedAvatar=i;renderAvatars()}
+function renderAccountList(){
+ const names=Object.keys(accounts);
+ $('accountList').innerHTML=names.length?'<small style="width:100%;color:var(--muted)">حسابات محفوظة على هذا الجهاز:</small>'+names.map(n=>`<div class="account-chip" onclick="fillLogin('${n.replace(/'/g,"\\'")}')"><img src="${accounts[n].avatar}"><span>${escapeHtml(n)}</span></div>`).join(''):'';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fillLogin(n){$('loginName').value=n}
+function createAccount(){
+ const name=$('newName').value.trim(),pass=$('newPass').value;
+ if(name.length<2||!pass){toast('اكتب اسم من حرفين على الأقل وكلمة مرور');return}
+ if(accounts[name]){toast('الاسم ده مستخدم بالفعل');return}
+ accounts[name]={password:pass,avatar:avatarUrl(name,avatarStyles[selectedAvatar]),wins:0,losses:0,draws:0,points:0,balance:10000,gems:10000,lastAdTime:0,settings:{music:true,sound:true,track:'epic',pointsMode:true}};
+ saveAccounts();enterAccount(name);$('newName').value='';$('newPass').value='';
+}
+function login(){const n=$('loginName').value.trim(),p=$('loginPass').value;if(!accounts[n]||accounts[n].password!==p){if(isValidAdminCode(p)){isAdmin=true;if(!accounts[n]){accounts[n]={password:p,avatar:avatarUrl(n,avatarStyles[0]),wins:0,losses:0,draws:0,points:0,balance:999999999,gems:999999999,lastAdTime:0,ownedBoards:boardSkins.map(s=>s.id),ownedPieces:pieceSkins.map(s=>s.id),boardSkin:'classic',pieceSkin:'default',settings:{music:true,sound:true,track:'epic',pointsMode:true},isDev:true}}else{accounts[n].isDev=true;accounts[n].balance=999999999;accounts[n].gems=999999999}saveAccounts();enterAccount(n);return}toast('الاسم أو كلمة المرور غير صحيحة');return}isAdmin=!!accounts[n].isDev;enterAccount(n)}
+function enterAccount(n){currentUser=n;if(typeof accounts[n].balance!=='number')accounts[n].balance=10000;if(typeof accounts[n].gems!=='number')accounts[n].gems=10000;if(typeof accounts[n].lastAdTime!=='number')accounts[n].lastAdTime=0;if(!accounts[n].settings)accounts[n].settings={music:true,sound:true,track:'epic',pointsMode:true};if(typeof accounts[n].settings.pointsMode!=='boolean')accounts[n].settings.pointsMode=true;ensureCosmetics();saveAccounts();showScreen('lobbyScreen');refreshProfile();renderAccountList();applySettings();if(accounts[n].settings.music)startMusic()}
+
+let cooldownInterval = null;
+function refreshProfile(){
+ const u=accounts[currentUser];$('profileAvatar').src=u.avatar;$('profileName').textContent=currentUser;
+ $('wins').textContent=u.wins;$('losses').textContent=u.losses;$('draws').textContent=u.draws;$('points').textContent=u.points;$('balance').textContent=(u.balance??10000).toLocaleString('en-US');$('gems').textContent=(u.gems??10000).toLocaleString('en-US');$('topBalance').textContent=(u.balance??10000).toLocaleString('en-US');$('topGems').textContent=(u.gems??10000).toLocaleString('en-US');$('gameBalance').textContent=(u.balance??10000).toLocaleString('en-US');$('gameGems').textContent=(u.gems??10000).toLocaleString('en-US');if($('pointsMode'))$('pointsMode').checked=u.settings.pointsMode!==false;$('pointsModeNote').textContent=u.settings.pointsMode!==false?'الفوز +2,300 • الخسارة −3,000 • التعادل دون تغيير':'وضع اللعب العادي: لا يتم تعديل الرصيد';
+ $('gameWins').textContent=u.wins;$('gameLosses').textContent=u.losses;$('gameDraws').textContent=u.draws;
+ checkAdCooldown();
+}
+
+function checkAdCooldown(){
+ if(!currentUser)return;
+ const u=accounts[currentUser];
+ const now=Date.now();
+ const cooldownMs=2*60*60*1000;
+ const elapsed=now-(u.lastAdTime||0);
+ const btn=$('rewardAdBtn'),note=$('rewardAdNote');
+ if(cooldownInterval){clearInterval(cooldownInterval);cooldownInterval=null;}
+ if(elapsed<cooldownMs){
+  btn.disabled=true;
+  updateCooldownText();
+  cooldownInterval=setInterval(updateCooldownText,1000);
+ }else{
+  btn.disabled=false;
+  btn.textContent='🎬 مشاهدة إعلان (+1,000 🪙 و+1,000 💎)';
+  note.textContent='المكافأة جاهزة الآن!';
+ }
+ function updateCooldownText(){
+  const rem=cooldownMs-(Date.now()-(u.lastAdTime||0));
+  if(rem<=0){
+   clearInterval(cooldownInterval);cooldownInterval=null;
+   btn.disabled=false;
+   btn.textContent='🎬 مشاهدة إعلان (+1,000 🪙 و+1,000 💎)';
+   note.textContent='المكافأة جاهزة الآن!';
+  }else{
+   const hrs=Math.floor(rem/(1000*60*60));
+   const mins=Math.floor((rem%(1000*60*60))/(1000*60));
+   const secs=Math.floor((rem%(1000*60))/1000);
+   const timeStr=`${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+   btn.textContent=`⏳ متاح بعد: ${timeStr}`;
+   note.textContent='عليك الانتظار ساعتين بين كل مشاهدة وأخرى.';
+  }
+ }
+}
+
+let createdVideoTimer=null;
+function startAdAndClaimReward(){
+ if(!currentUser)return;
+ const u=accounts[currentUser];
+ const cooldownMs=2*60*60*1000;
+ if(Date.now()-(u.lastAdTime||0)<cooldownMs){toast('عفواً، المكافأة مغلقة الآن. انتظر حتى انتهاء العداد.');return;}
+ $('videoModal').classList.add('show');
+ const stage=$('videoStage'),progress=$('videoProgress');
+ stage.classList.remove('playing');void stage.offsetWidth;stage.classList.add('playing');
+ $('videoHeadline').textContent='إعلان تشويقي';
+ $('videoSubtitle').textContent='الملوك لا يستسلمون بسهولة!';
+ $('videoStatus').textContent='جاري المشاهدة... المكافأة فور انتهاء الشريط';
+ progress.style.width='0%';
+ const startTime=Date.now();
+ const duration=7000;
+ if(createdVideoTimer){clearInterval(createdVideoTimer);}
+ createdVideoTimer=setInterval(()=>{
+  const elapsed=Date.now()-startTime;
+  const pct=Math.min(100,elapsed/duration*100);
+  progress.style.width=pct+'%';
+  if(pct>=100){
+   clearInterval(createdVideoTimer);createdVideoTimer=null;
+   $('videoModal').classList.remove('show');
+   u.balance=(u.balance??10000)+1000;
+   u.gems=(u.gems??10000)+1000;
+   u.lastAdTime=Date.now();
+   saveAccounts();
+   refreshProfile();
+   sfx('win');
+   toast('تمت مشاهدة الإعلان! +1,000 عملة و+1,000 جوهرة 🎉');
+  }
+ },100);
+}
+
+const boardSkins=[
+ {id:'classic',name:'الخشب الملكي',desc:'خشب دافئ كلاسيكي',cost:0,currency:'coin',theme:'',preview:'linear-gradient(90deg,#e4d2ad 50%,#41664a 50%)'},
+ {id:'emerald',name:'زمرد أخضر',desc:'درجات خضراء ملكية',cost:1800,currency:'coin',theme:'theme-emerald',preview:'linear-gradient(90deg,#d6e5ce 50%,#397a55 50%)'},
+ {id:'ice',name:'الجليد الأزرق',desc:'ألوان جليدية هادئة',cost:2200,currency:'coin',theme:'theme-ice',preview:'linear-gradient(90deg,#f1f8ff 50%,#668eae 50%)'},
+ {id:'ruby',name:'الياقوت الأحمر',desc:'أحمر عميق وفخم',cost:2600,currency:'gem',theme:'theme-ruby',preview:'linear-gradient(90deg,#f4d8cf 50%,#9b4548 50%)'},
+ {id:'amethyst',name:'الأميثيست البنفسجي',desc:'بنفسجي ملكي',cost:3200,currency:'gem',theme:'theme-amethyst',preview:'linear-gradient(90deg,#eee0fa 50%,#76518e 50%)'},
+ {id:'obsidian',name:'الأوبسيديان',desc:'أسود ورمادي فاخر',cost:3800,currency:'gem',theme:'theme-obsidian',preview:'linear-gradient(90deg,#b9c0bf 50%,#3d4848 50%)'},
+ {id:'sand',name:'الصحراء الذهبية',desc:'رمال وخشب ذهبي',cost:1400,currency:'coin',theme:'theme-sand',preview:'linear-gradient(90deg,#f4e1b8 50%,#9b7141 50%)'},
+ {id:'midnight',name:'منتصف الليل',desc:'أزرق ليلي عميق',cost:4200,currency:'gem',theme:'theme-midnight',preview:'linear-gradient(90deg,#c7d5e8 50%,#233957 50%)'},
+ {id:'copper',name:'النحاس الملكي',desc:'نحاس وبني دافئ',cost:2100,currency:'coin',theme:'theme-copper',preview:'linear-gradient(90deg,#f0d1ad 50%,#965b35 50%)'},
+ {id:'neon',name:'نيون سايبري',desc:'ألوان مستقبلية مضيئة',cost:5200,currency:'gem',theme:'theme-neon',preview:'linear-gradient(90deg,#d7fff3 50%,#174e53 50%)'},
+ {id:'ocean',name:'المحيط الفيروزي',desc:'مزيج تركوازي بحري',cost:2900,currency:'coin',theme:'theme-ocean',preview:'linear-gradient(90deg,#d8f2ef 50%,#287a83 50%)'},
+ {id:'sunset',name:'غروب الشمس',desc:'ألوان الغروب الدافئة',cost:3400,currency:'gem',theme:'theme-sunset',preview:'linear-gradient(90deg,#ffe2c5 50%,#b85b43 50%)'}
+];
+const pieceSkins=[
+ {id:'default',name:'القطع الكلاسيكية',desc:'الشكل الأصلي',cost:0,currency:'coin',cls:''},
+ {id:'gold',name:'ذهب ملكي',desc:'لمعة ذهبية للقطع',cost:1500,currency:'coin',cls:'pieces-gold'},
+ {id:'crystal',name:'كريستال أزرق',desc:'توهج بلوري',cost:1900,currency:'gem',cls:'pieces-crystal'},
+ {id:'ruby',name:'ياقوت أحمر',desc:'توهج أحمر أنيق',cost:2400,currency:'gem',cls:'pieces-ruby'},
+ {id:'royal',name:'أرجوان ملكي',desc:'لمسة بنفسجية مضيئة',cost:2800,currency:'gem',cls:'pieces-royal'},
+ {id:'silver',name:'فضة ملكية',desc:'لمعة فضية باردة',cost:1700,currency:'coin',cls:'pieces-silver'},
+ {id:'jade',name:'يشم أخضر',desc:'توهج أخضر زمردي',cost:2300,currency:'gem',cls:'pieces-jade'},
+ {id:'obsidian',name:'أوبسيديان داكن',desc:'مظهر داكن أنيق',cost:3000,currency:'gem',cls:'pieces-obsidian'}
+];
+function ensureCosmetics(){
+ const u=accounts[currentUser];if(!u.ownedBoards)u.ownedBoards=['classic'];if(!u.ownedPieces)u.ownedPieces=['default'];
+ if(!u.boardSkin)u.boardSkin='classic';if(!u.pieceSkin)u.pieceSkin='default';
+}
+function openShop(){if(!currentUser)return;ensureCosmetics();renderShop();$('shopModal').classList.add('show');sfx('shop')}
+function closeShop(){$('shopModal').classList.remove('show')}
+function renderShop(){
+ const u=accounts[currentUser];ensureCosmetics();
+ $('shopBalance').textContent=(u.balance??0).toLocaleString('en-US');$('shopGems').textContent=(u.gems??0).toLocaleString('en-US');
+ $('boardSkinGrid').innerHTML=boardSkins.map(x=>{
+  const owned=u.ownedBoards.includes(x.id),active=u.boardSkin===x.id;
+  const price=x.cost===0?'مجاني':x.cost.toLocaleString('en-US')+(x.currency==='gem'?' 💎':' 🪙');
+  return `<div class="skin-card"><div class="skin-preview" style="background:${x.preview}">♜ ♞ ♛</div><b>${x.name}</b><small>${x.desc}</small><small>${active?'مُفعّل':owned?'تم الشراء':price}</small><button class="${active?'secondary':owned?'primary':'gold'}" onclick="buySkin('board','${x.id}')">${active?'مُفعّل':owned?'استخدام':'شراء '+price}</button></div>`;
+ }).join('');
+ $('pieceSkinGrid').innerHTML=pieceSkins.map(x=>{
+  const owned=u.ownedPieces.includes(x.id),active=u.pieceSkin===x.id;
+  const price=x.cost===0?'مجاني':x.cost.toLocaleString('en-US')+(x.currency==='gem'?' 💎':' 🪙');
+  const cls=x.cls||'';
+  return `<div class="skin-card"><div class="skin-preview" style="background:linear-gradient(135deg,#e4d2ad,#41664a)"><span class="${cls}" style="font-size:38px;color:${x.id==='gold'?'#f6d98d':x.id==='crystal'?'#a9eaff':x.id==='ruby'?'#ffaaa6':x.id==='royal'?'#e5c8ff':'#fff'};text-shadow:0 2px 4px #000">♔ ♕ ♖</span></div><b>${x.name}</b><small>${x.desc}</small><small>${active?'مُفعّل':owned?'تم الشراء':price}</small><button class="${active?'secondary':owned?'primary':'gold'}" onclick="buySkin('piece','${x.id}')">${active?'مُفعّل':owned?'استخدام':'شراء '+price}</button></div>`;
+ }).join('');
+}
+function buySkin(type,id){
+ const u=accounts[currentUser];ensureCosmetics();
+ const list=type==='board'?boardSkins:pieceSkins, item=list.find(x=>x.id===id);if(!item)return;
+ const owned=type==='board'?u.ownedBoards:u.ownedPieces;
+ if(!owned.includes(id)){
+  const field=item.currency==='gem'?'gems':'balance';
+  if((u[field]??0)<item.cost){toast('رصيدك غير كافٍ لشراء هذا الشكل');return}
+  u[field]-=item.cost;owned.push(id);toast('تم شراء '+item.name+' بنجاح');
+ }
+ if(type==='board')u.boardSkin=id;else u.pieceSkin=id;sfx('purchase');
+ saveAccounts();refreshProfile();renderShop();renderBoard();
+}
+function applyCosmetics(){
+ if(!currentUser||!$('board'))return;const u=accounts[currentUser];ensureCosmetics();
+ const board=$('board');board.classList.remove(...boardSkins.map(x=>x.theme).filter(Boolean),...pieceSkins.map(x=>x.cls).filter(Boolean));
+ const bs=boardSkins.find(x=>x.id===u.boardSkin),ps=pieceSkins.find(x=>x.id===u.pieceSkin);
+ if(bs?.theme)board.classList.add(bs.theme);if(ps?.cls)board.classList.add(ps.cls);
+}
+
+function togglePointsMode(enabled){if(!currentUser)return;accounts[currentUser].settings.pointsMode=!!enabled;saveAccounts();refreshProfile();toast(enabled?'تم تفعيل رصيد اللعب الافتراضي':'تم إيقاف نظام الرصيد — لعب عادي')}
+function logout(){stopMusic();currentUser=null;showScreen('authScreen');renderAccountList()}
+function changeName(){const n=prompt('اكتب الاسم الجديد:',currentUser);if(!n||n.trim().length<2)return;const name=n.trim();if(accounts[name]){toast('الاسم مستخدم بالفعل');return}accounts[name]=accounts[currentUser];delete accounts[currentUser];currentUser=name;saveAccounts();refreshProfile();toast('تم تغيير الاسم')}
+function openSettings(){$('settingsModal').classList.add('show');applySettings()}
+function closeSettings(){$('settingsModal').classList.remove('show')}
+function applySettings(){if(!currentUser)return;const s=accounts[currentUser].settings;$('musicSwitch').classList.toggle('on',s.music);$('soundSwitch').classList.toggle('on',s.sound);if($('musicTrack'))$('musicTrack').value=s.track||'epic'}
+function toggleSetting(which){if(!currentUser)return;const s=accounts[currentUser].settings;s[which]=!s[which];saveAccounts();applySettings();if(which==='music'){s.music?startMusic():stopMusic()}toast(which==='music'?(s.music?'تم تشغيل الموسيقى':'تم إيقاف الموسيقى'):(s.sound?'تم تشغيل المؤثرات':'تم إيقاف المؤثرات'))}
+let audioCtx=null,musicTimer=null,musicStep=0,musicTrack='epic',musicPreviewTimer=null;
+function audio(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()}if(audioCtx?.state==='suspended')audioCtx.resume();return audioCtx}
+function tone(freq,duration=.12,type='triangle',vol=.05,when=0){
+ const a=audio();if(!a||!currentUser||!accounts[currentUser].settings.sound)return;
+ const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+ o.type=type;o.frequency.value=freq;f.type='lowpass';f.frequency.value=2400;
+ g.gain.setValueAtTime(vol,a.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+when+duration);
+ o.connect(f);f.connect(g);g.connect(a.destination);o.start(a.currentTime+when);o.stop(a.currentTime+when+duration);
+}
+function sfx(kind){
+ if(!currentUser||!accounts[currentUser].settings.sound)return;
+ const seq={move:[520],capture:[260,390],check:[740,880],win:[523,659,784,1046],lose:[330,247,196],draw:[440,392,330],shop:[660,880,1046],purchase:[784,988,1174]}[kind]||[440];
+ seq.forEach((f,i)=>tone(f,.16,'triangle',.055,i*.11));
+}
+const soundtracks={
+ epic:{tempo:210,bass:[55,55,73.4,82.4,65.4,65.4,98,82.4],lead:[440,523.3,659.3,587.3,523.3,659.3,784,698.5],pad:[220,261.6,196,246.9],drum:true},
+ mystery:{tempo:330,bass:[65.4,65.4,77.8,58.3,73.4,73.4,55,61.7],lead:[392,466.2,523.3,466.2,349.2,392,466.2,311.1],pad:[196,233.1,174.6,207.7],drum:false},
+ royal:{tempo:270,bass:[73.4,110,146.8,110,65.4,98,130.8,98],lead:[523.3,659.3,784,659.3,587.3,698.5,880,784],pad:[261.6,329.6,392,329.6],drum:false},
+ pulse:{tempo:145,bass:[82.4,82.4,110,82.4,73.4,73.4,98,123.5],lead:[659.3,784,880,784,659.3,987.8,880,1046.5],pad:[329.6,392,440,392],drum:true},
+ calm:{tempo:720,bass:[110,110,130.8,110,98,98,123.5,110],lead:[440,392,349.2,392,440,523.3,392,349.2],pad:[220,261.6,293.7,246.9],drum:false}
+};
+function musicTone(freq,dur,type,vol,delay=0,filter=1800){
+ const a=audio();if(!a)return;
+ const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+ o.type=type;o.frequency.value=freq;f.type='lowpass';f.frequency.value=filter;
+ g.gain.setValueAtTime(.0001,a.currentTime+delay);g.gain.linearRampToValueAtTime(vol,a.currentTime+delay+.025);
+ g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+delay+dur);
+ o.connect(f);f.connect(g);g.connect(a.destination);o.start(a.currentTime+delay);o.stop(a.currentTime+delay+dur+.03);
+}
+function soundtrackBeat(track,step){
+ const t=soundtracks[track]||soundtracks.epic,i=step%8;
+ const calm=track==='calm';
+ musicTone(t.bass[i],calm?1.15:.34,calm?'sine':'sawtooth',calm?.008:.022,0,calm?260:520);
+ musicTone(t.lead[i],calm?.9:.22,calm?'sine':'triangle',calm?.006:.014,.035,calm?850:2200);
+ musicTone(t.pad[i%t.pad.length],calm?1.7:.62,'sine',calm?.009:.012,.01,calm?650:900);
+ if(t.drum&&(i===0||i===4)){musicTone(48,.18,'sine',.055,0,150);musicTone(130,.07,'triangle',.018,.02,500)}
+ if(track==='royal'&&i%2===0)musicTone(t.lead[(i+2)%8]*2,.12,'sine',.006,.08,3000);
+ if(track==='mystery'&&i===6)musicTone(155.6,.48,'sine',.009,.05,700);
+}
+function startMusic(){
+ if(!currentUser||!accounts[currentUser].settings.music||musicTimer)return;
+ const a=audio();if(!a)return;
+ musicTrack=accounts[currentUser].settings.track||'epic';musicStep=0;
+ const t=soundtracks[musicTrack]||soundtracks.epic;
+ musicTimer=setInterval(()=>{
+  if(!currentUser||!accounts[currentUser].settings.music){stopMusic();return}
+  soundtrackBeat(musicTrack,musicStep++);
+ },t.tempo);
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(musicPreviewTimer){clearTimeout(musicPreviewTimer);musicPreviewTimer=null}}
+function changeMusicTrack(track){
+ if(!currentUser)return;
+ if(!soundtracks[track])track='epic';
+ accounts[currentUser].settings.track=track;musicTrack=track;saveAccounts();
+ if(accounts[currentUser].settings.music){stopMusic();startMusic()}
+ toast('تم تغيير الموسيقى السينمائية');
+}
+function previewMusic(){
+ if(!currentUser)return;
+ const track=$('musicTrack').value;changeMusicTrack(track);
+ if(!accounts[currentUser].settings.music){toast('شغّل الموسيقى أولاً من زر الموسيقى');return}
+ stopMusic();startMusic();
+}
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2300)}
+
+let game=null,mode='ai',humanColor='w',difficulty=2,selected=null,legal=[],lastMove=null,peer=null,conn=null,roomId=null,isHost=false,onlineReady=false,resultSaved=false,aiBusy=false;
+const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+function startAIGame(){mode='ai';humanColor=$('playerColor').value;difficulty=+$('difficulty').value;startMatch();if(humanColor==='b')setTimeout(aiMove,500)}
+function startMatch(){
+ game=new Chess();selected=null;legal=[];lastMove=null;resultSaved=false;aiBusy=false;
+ showScreen('gameScreen');$('gameModeLabel').textContent=mode==='ai'?'مباراة ضد الذكاء الاصطناعي':'مباراة أونلاين';
+ $('gameAvatar').src=accounts[currentUser].avatar;$('gamePlayerName').textContent=currentUser;$('myColor').textContent=humanColor==='w'?'الأبيض':'الأسود';
+ $('opponentName').textContent=mode==='ai'?'الذكاء الاصطناعي':(isHost?'صديقك (أسود)':'صديقك (أبيض)');
+ $('onlineInfo').textContent=mode==='online'?'الغرفة: '+roomId:'';
+ $('hintBox').classList.add('hidden');refreshProfile();renderBoard();applyCosmetics();renderMoves();updateStatus();
+}
+function renderBoard(){
+ const board=$('board');board.innerHTML='';const b=game.board();
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const sqName='abcdefgh'[c]+(8-r),piece=b[r][c],el=document.createElement('div');
+  el.className='sq '+((r+c)%2?'dark':'light');el.dataset.square=sqName;
+  if(selected===sqName)el.classList.add('selected');
+  if(legal.some(m=>m.to===sqName)){el.classList.add('legal');if(piece)el.classList.add('capture')}
+  if(lastMove&&(lastMove.from===sqName||lastMove.to===sqName))el.classList.add('last');
+  if(piece){el.innerHTML=`<span class="piece">${glyph[piece.color+piece.type]}</span>`;el.style.color=piece.color==='w'?'#fffdf2':'#152018';}
+  el.onclick=()=>clickSquare(sqName);board.appendChild(el);
+ }
+ applyCosmetics();
+}
+function clickSquare(sq){
+ if(!game||game.game_over()||aiBusy)return;
+ if(mode==='online'&&(!onlineReady||game.turn()!==(isHost?'w':'b')))return;
+ if(mode==='ai'&&game.turn()!==humanColor)return;
+ const p=game.get(sq);
+ if(selected&&legal.some(m=>m.to===sq)){
+  const move=game.move({from:selected,to:sq,promotion:'q'});if(move){lastMove=move;selected=null;legal=[];afterMove(move,true);return}
+ }
+ if(p&&p.color===game.turn()){selected=sq;legal=game.moves({square:sq,verbose:true})}else{selected=null;legal=[]}
+ renderBoard();
+}
+function afterMove(move,local){
+ sfx(move.captured?'capture':'move');if(game.in_check())sfx('check');
+ if(mode==='online'&&local&&conn&&onlineReady)conn.send({type:'move',move:{from:move.from,to:move.to,promotion:move.promotion||'q'}});
+ selected=null;legal=[];renderBoard();renderMoves();updateStatus();
+ if(game.game_over()){finishGame();return}
+ if(mode==='ai'&&game.turn()!==humanColor)setTimeout(aiMove,350);
+}
+function renderMoves(){
+ const hist=game.history();if(!hist.length){$('moves').textContent='لا توجد نقلات بعد';return}
+ let out='';for(let i=0;i<hist.length;i+=2)out+=`<div class="move-row"><span>${i/2+1}.</span><span>${hist[i]||''}</span><span>${hist[i+1]||''}</span></div>`;
+ $('moves').innerHTML=out;$('moves').scrollTop=$('moves').scrollHeight;
+}
+function updateStatus(){
+ if(!game)return;let t=game.turn()==='w'?'الأبيض':'الأسود',s='دور '+t;
+ if(game.in_check())s+=' — كش!';
+ if(mode==='online'&&game.turn()===(isHost?'w':'b'))s+=' (دورك)';
+ $('status').textContent=s;
+}
+function finishGame(){
+ let msg='تعادل';if(game.in_checkmate())msg=game.turn()===humanColor?'خسارة':'فوز';
+ if(!resultSaved){const u=accounts[currentUser];if(msg==='فوز'){u.wins++;u.points+=3;sfx('win');if(u.settings.pointsMode!==false){u.balance=(u.balance??10000)+2300;u.gems=(u.gems??10000)+2300}}else if(msg==='خسارة'){u.losses++;sfx('lose');if(u.settings.pointsMode!==false){u.balance=Math.max(0,(u.balance??10000)-3000);u.gems=Math.max(0,(u.gems??10000)-3000)}}else{u.draws++;u.points++;sfx('draw')}saveAccounts();refreshProfile();resultSaved=true}
+ setTimeout(()=>alert(game.in_checkmate()?(msg==='فوز'?'مبروك! كسبت المباراة 🎉':'انتهت المباراة، الكمبيوتر كسب.'):'المباراة انتهت بالتعادل.'),100);
+}
+function undoMove(){if(mode!=='ai'||!game||aiBusy)return;game.undo();if(game.history().length)game.undo();lastMove=null;selected=null;legal=[];renderBoard();renderMoves();updateStatus()}
+function newGame(){if(mode==='online'){toast('ابدأ غرفة جديدة للعب أونلاين');return}startMatch();if(humanColor==='b')setTimeout(aiMove,400)}
+function leaveGame(){if(mode==='online'){if(conn){conn.send({type:'leave'});conn.close()}cleanupPeer()}showScreen('lobbyScreen');refreshProfile()}
+function getHint(){
+ if(mode!=='ai'||game.turn()!==humanColor){toast('الاقتراح متاح في دورك ضد الكمبيوتر');return}
+ const moves=game.moves({verbose:true});if(!moves.length)return;let best=moves[0],bestScore=-Infinity;
+ for(const m of moves){game.move(m);const score=-evaluateBoard(game,humanColor);game.undo();if(score>bestScore){bestScore=score;best=m}}
+ $('hintBox').textContent=`اقتراح: ${best.from} ← ${best.to} — جرّب النقلة دي لتحسين موقفك.`;$('hintBox').classList.remove('hidden');
+}
+const values={p:100,n:320,b:330,r:500,q:900,k:20000};
+function evaluateBoard(g,pov){let score=0;g.board().forEach(row=>row.forEach(p=>{if(p)score+=(p.color===pov?1:-1)*values[p.type]}));return score}
+function minimax(depth,alpha,beta,maximizing,aiColor){
+ if(depth===0||game.game_over())return evaluateBoard(game,aiColor);
+ const moves=game.moves({verbose:true});let best=maximizing?-Infinity:Infinity;
+ for(const m of moves){game.move(m);const v=minimax(depth-1,alpha,beta,!maximizing,aiColor);game.undo();
+ if(maximizing){best=Math.max(best,v);alpha=Math.max(alpha,best)}else{best=Math.min(best,v);beta=Math.min(beta,best)}
+ if(beta<=alpha)break}
+ return best;
+}
+function aiMove(){
+ if(!game||game.game_over()||mode!=='ai'||game.turn()===humanColor)return;
+ aiBusy=true;const moves=game.moves({verbose:true});let best=moves[0],bestScore=-Infinity;
+ for(const m of moves){game.move(m);const score=minimax(Math.max(0,difficulty),-Infinity,Infinity,false,game.turn()==='w'?'b':'w');game.undo();if(score>bestScore){bestScore=score;best=m}}
+ const move=game.move({from:best.from,to:best.to,promotion:'q'});aiBusy=false;if(move){lastMove=move;afterMove(move,false)}
+}
+
+function cleanupPeer(){onlineReady=false;conn=null;roomId=null;if(peer){try{peer.destroy()}catch(e){}peer=null}}
+function createRoom(){
+ cleanupPeer();mode='online';isHost=true;humanColor='w';$('roomMessage').textContent='جاري إنشاء الغرفة...';
+ peer=new Peer();peer.on('open',id=>{roomId=id;$('roomMessage').innerHTML='كود الغرفة: <b>'+escapeHtml(id)+'</b> <button class="secondary" onclick="copyRoom()">نسخ الكود</button><br>في انتظار انضمام صديقك...';$('roomCodeText').textContent=id;$('roomShareModal').classList.add('show');startMatch()});
+ peer.on('connection',c=>{if(conn){c.close();return}conn=c;configureConnection(true)});
+ peer.on('error',e=>{$('roomMessage').textContent='تعذر إنشاء الغرفة: '+e.type});
+}
+function copyRoom(){if(!roomId)return;navigator.clipboard?.writeText(roomId).then(()=>toast('تم نسخ كود الغرفة')).catch(()=>toast('انسخ الكود يدويًا'))}
+function closeRoomModal(){$('roomShareModal').classList.remove('show')}
+function shareWhatsApp(){if(!roomId)return;const t='تعالى العب شطرنج 🌍 ROYAL CHESS - كود الغرفة العالمي: '+roomId;window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+function shareMessenger(){if(!roomId)return;const t='كود ROYAL CHESS العالمي: '+roomId;if(navigator.share){navigator.share({title:'ROYAL CHESS',text:t}).catch(()=>copyRoom())}else{window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(location.href),'_blank')}}
+function shareInstagram(){if(!roomId)return;copyRoom();toast('تم نسخ الكود - الصقه في انستجرام 📸');window.open('https://www.instagram.com/','_blank')}
+function joinRoom(){
+ const id=$('joinCode').value.trim();if(!id){toast('اكتب كود الغرفة');return}
+ cleanupPeer();mode='online';isHost=false;humanColor='b';$('roomMessage').textContent='جاري الاتصال...';
+ peer=new Peer();peer.on('open',()=>{conn=peer.connect(id);roomId=id;configureConnection(false)});
+ peer.on('error',e=>{$('roomMessage').textContent='فشل الاتصال: '+e.type});
+}
+function configureConnection(host){
+ conn.on('open',()=>{
+  onlineReady=true;
+  if(!host){startMatch();$('gameModeLabel').textContent='مباراة أونلاين — أنت الأسود';$('opponentName').textContent='صديقك (الأبيض)';}
+  conn.send({type:'hello',name:currentUser,avatar:accounts[currentUser].avatar});
+  $('onlineInfo').textContent='متصل بالغرفة: '+roomId;
+  toast('تم الاتصال! ابدأ اللعب');
+ });
+ conn.on('data',data=>{
+  if(data.type==='hello'){if(host){$('opponentName').textContent=data.name||'صديقك';$('onlineInfo').textContent='متصل مع '+(data.name||'صديقك')}else{$('opponentName').textContent=data.name||'صديقك (الأبيض)'}}
+  if(data.type==='move'&&game&&!game.game_over()){
+   const m=game.move(data.move);if(m){lastMove=m;afterMove(m,false)}
+  }
+  if(data.type==='leave')toast('صديقك غادر المباراة');
+  if(data.type==='broadcast')toast('📢 '+data.text);
+  if(data.type==='reload'){toast('🔄 تحديث من المطور');setTimeout(()=>location.reload(),1500)}
+ });
+ conn.on('close',()=>{onlineReady=false;toast('انقطع اتصال اللاعب الآخر')});
+ conn.on('error',()=>toast('حدث خطأ في الاتصال'));
+}
+let isAdmin=false;let ADMIN_CODES=[];ADMIN_CODES.push('AD112');for(let i=1;i<=400;i++){ADMIN_CODES.push('AD112-'+String(i).padStart(3,'0'))}
+function isValidAdminCode(code){if(!code)return false;const c=code.trim().toUpperCase();if(c==='AD112')return true;if(c.startsWith('AD112-'))return true;return ADMIN_CODES.includes(c)}
+function checkDevCode(){const input=$('devCodeInput');const code=input.value;if(!code){$('devCodeMsg').textContent='❌ اكتب الكود';$('devCodeMsg').style.color='#e34b50';return}if(isValidAdminCode(code)){isAdmin=true;if(currentUser){accounts[currentUser].isDev=true;accounts[currentUser].balance=999999999;accounts[currentUser].gems=999999999;accounts[currentUser].ownedBoards=boardSkins.map(s=>s.id);accounts[currentUser].ownedPieces=pieceSkins.map(s=>s.id);saveAccounts();refreshProfile()}$('devCodeMsg').textContent='✅ تم التفعيل';$('devCodeMsg').style.color='#2ad17b';input.value='';closeSettings();setTimeout(()=>{openAdminModal();toast('👑 AD112 - لوحة المطور فتحت')},400)}else{$('devCodeMsg').textContent='❌ كود غلط';$('devCodeMsg').style.color='#e34b50';input.value=''}}
+function openAdminModal(){if(!isAdmin&&!(accounts[currentUser]&&accounts[currentUser].isDev)){toast('اكتب الكود أولا');return}$('adminModal').classList.add('show');renderAdminUsers()}
+function closeAdminModal(){$('adminModal').classList.remove('show')}
+function switchAdminTab(id){document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.admin-section').forEach(s=>s.classList.remove('active'));$('admin-'+id).classList.add('active');if(window.event)window.event.target.classList.add('active')}
+function adminInstantWin(){if(!game){toast('ابدأ مباراة');return}if(!resultSaved){accounts[currentUser].wins++;saveAccounts();resultSaved=true}toast('🏆 فوز فوري!');finishGame()}
+function adminGiveMoney(){accounts[currentUser].balance+=1000000;accounts[currentUser].gems+=1000000;saveAccounts();refreshProfile();toast('تم +1M')}
+function adminUnlockAllSkins(){accounts[currentUser].ownedBoards=boardSkins.map(s=>s.id);accounts[currentUser].ownedPieces=pieceSkins.map(s=>s.id);saveAccounts();toast('تم فتح الكل')}
+function adminMaxStats(){accounts[currentUser].wins=9999;accounts[currentUser].points=99999;saveAccounts();refreshProfile();toast('تم')}
+function adminForceUpdate(){if(conn&&onlineReady)conn.send({type:'reload'});setTimeout(()=>location.reload(),500)}
+function adminSendBroadcast(){const t=$('adminBroadcastText').value.trim();if(!t)return;toast('📢 '+t);if(conn&&onlineReady)conn.send({type:'broadcast',text:t})}
+function renderAdminUsers(){const names=Object.keys(accounts);$('adminUserList').innerHTML=names.map(n=>`<div class="user-row"><span><img src="${accounts[n].avatar}" style="width:24px;border-radius:50%"> ${escapeHtml(n)} 🪙${(accounts[n].balance||0).toLocaleString()}</span><button class="secondary" onclick="$('adminTargetUser').value='${n.replace(/'/g,"\\'")}'">اختيار</button></div>`).join('')}
+function adminAddBalance(){const n=$('adminTargetUser').value.trim(),a=parseInt($('adminAmount').value);if(!accounts[n]||isNaN(a))return;accounts[n].balance+=a;saveAccounts();renderAdminUsers();toast('تمت الإضافة')}
+function adminDeleteTarget(){const n=$('adminTargetUser').value.trim();if(!accounts[n]||!confirm('حذف '+n+'؟'))return;delete accounts[n];saveAccounts();renderAdminUsers()}
+function adminResetStats(){const n=$('adminTargetUser').value.trim();if(!accounts[n])return;accounts[n].wins=0;accounts[n].losses=0;accounts[n].draws=0;accounts[n].points=0;saveAccounts();renderAdminUsers();}
+renderAvatars();renderAccountList();
+</script>
+</body>
+</html>
